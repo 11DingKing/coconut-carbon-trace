@@ -1,0 +1,31 @@
+diff --git a/internal/snapshot/task_004_private_test.go b/internal/snapshot/task_004_private_test.go
+new file mode 100644
+index 0000000..21f497c
+--- /dev/null
++++ b/internal/snapshot/task_004_private_test.go
+@@ -0,0 +1,25 @@
++package snapshot
++
++import (
++	"context"
++	"errors"
++	"testing"
++)
++
++type task004Recovery struct { calls int }
++func (r *task004Recovery) Recover(ctx context.Context) error { r.calls++; return ctx.Err() }
++
++func TestTask004RecoveryManagerStopsCancelledRun(t *testing.T) {
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	item := &task004Recovery{}
++	m := &Manager{}
++	m.Add(item)
++	errs := m.Run(ctx)
++	if len(errs) != 1 || !errors.Is(errs[0], context.Canceled) {
++		t.Fatalf("expected one cancellation error, got %v", errs)
++	}
++	if item.calls != 0 {
++		t.Fatalf("cancelled recovery was invoked %d times", item.calls)
++	}
++}
