@@ -1,0 +1,22 @@
+diff --git a/internal/httpapi/task_028_private_test.go b/internal/httpapi/task_028_private_test.go
+new file mode 100644
+index 0000000..5467589
+--- /dev/null
++++ b/internal/httpapi/task_028_private_test.go
+@@ -0,0 +1,16 @@
++package httpapi
++
++import (
++	"context"
++	"errors"
++	"testing"
++)
++
++func TestTask028CancellationBoundary(t *testing.T) {
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	s := NewTask028State()
++	err := s.Task028Execute(ctx, "batch-028", func(got context.Context) error { return got.Err() })
++	if !errors.Is(err, context.Canceled) { t.Fatalf("expected cancellation, got %v", err) }
++	if got := s.Status("batch-028"); got != "" { t.Fatalf("cancelled operation retained status %q", got) }
++}
