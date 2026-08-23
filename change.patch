@@ -1,0 +1,22 @@
+diff --git a/internal/metrics/task_016_private_test.go b/internal/metrics/task_016_private_test.go
+new file mode 100644
+index 0000000..465b372
+--- /dev/null
++++ b/internal/metrics/task_016_private_test.go
+@@ -0,0 +1,16 @@
++package metrics
++
++import (
++	"context"
++	"errors"
++	"testing"
++)
++
++func TestTask016CancellationBoundary(t *testing.T) {
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	s := NewTask016State()
++	err := s.Task016Execute(ctx, "batch-016", func(got context.Context) error { return got.Err() })
++	if !errors.Is(err, context.Canceled) { t.Fatalf("expected cancellation, got %v", err) }
++	if got := s.Status("batch-016"); got != "" { t.Fatalf("cancelled operation retained status %q", got) }
++}
