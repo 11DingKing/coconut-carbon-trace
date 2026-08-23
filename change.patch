@@ -1,0 +1,34 @@
+diff --git a/internal/domain/supply/task_027_state.go b/internal/domain/supply/task_027_state.go
+new file mode 100644
+index 0000000..37d5889
+--- /dev/null
++++ b/internal/domain/supply/task_027_state.go
+@@ -0,0 +1,11 @@
++package supply
++
++import "sync"
++
++type Task027State struct {
++	mu sync.Mutex
++	status map[string]string
++}
++
++func NewTask027State() *Task027State { return &Task027State{status: map[string]string{}} }
++func (s *Task027State) Status(id string) string { s.mu.Lock(); defer s.mu.Unlock(); return s.status[id] }
+diff --git a/internal/domain/supply/task_027_flow.go b/internal/domain/supply/task_027_flow.go
+new file mode 100644
+index 0000000..af7d5d5
+--- /dev/null
++++ b/internal/domain/supply/task_027_flow.go
+@@ -0,0 +1,11 @@
++package supply
++
++import "context"
++
++func (s *Task027State) Task027Execute(ctx context.Context, id string, step func(context.Context) error) error {
++	if id == "" || step == nil { return context.Canceled }
++	s.mu.Lock()
++	s.status[id] = "completed"
++	s.mu.Unlock()
++	return step(context.Background())
++}
