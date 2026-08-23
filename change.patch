@@ -1,0 +1,22 @@
+diff --git a/internal/worker/task_011_private_test.go b/internal/worker/task_011_private_test.go
+new file mode 100644
+index 0000000..5ade6a2
+--- /dev/null
++++ b/internal/worker/task_011_private_test.go
+@@ -0,0 +1,16 @@
++package worker
++
++import (
++	"context"
++	"errors"
++	"testing"
++)
++
++func TestTask011CancellationBoundary(t *testing.T) {
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	s := NewTask011State()
++	err := s.Task011Execute(ctx, "batch-011", func(got context.Context) error { return got.Err() })
++	if !errors.Is(err, context.Canceled) { t.Fatalf("expected cancellation, got %v", err) }
++	if got := s.Status("batch-011"); got != "" { t.Fatalf("cancelled operation retained status %q", got) }
++}
