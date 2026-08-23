@@ -1,0 +1,22 @@
+diff --git a/internal/codec/task_029_private_test.go b/internal/codec/task_029_private_test.go
+new file mode 100644
+index 0000000..d5ceda6
+--- /dev/null
++++ b/internal/codec/task_029_private_test.go
+@@ -0,0 +1,16 @@
++package codec
++
++import (
++	"context"
++	"errors"
++	"testing"
++)
++
++func TestTask029CancellationBoundary(t *testing.T) {
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	s := NewTask029State()
++	err := s.Task029Execute(ctx, "batch-029", func(got context.Context) error { return got.Err() })
++	if !errors.Is(err, context.Canceled) { t.Fatalf("expected cancellation, got %v", err) }
++	if got := s.Status("batch-029"); got != "" { t.Fatalf("cancelled operation retained status %q", got) }
++}
