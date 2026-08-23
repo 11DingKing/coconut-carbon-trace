@@ -1,0 +1,22 @@
+diff --git a/internal/tenant/task_013_private_test.go b/internal/tenant/task_013_private_test.go
+new file mode 100644
+index 0000000..220160a
+--- /dev/null
++++ b/internal/tenant/task_013_private_test.go
+@@ -0,0 +1,16 @@
++package tenant
++
++import (
++	"context"
++	"errors"
++	"testing"
++)
++
++func TestTask013CancellationBoundary(t *testing.T) {
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	s := NewTask013State()
++	err := s.Task013Execute(ctx, "batch-013", func(got context.Context) error { return got.Err() })
++	if !errors.Is(err, context.Canceled) { t.Fatalf("expected cancellation, got %v", err) }
++	if got := s.Status("batch-013"); got != "" { t.Fatalf("cancelled operation retained status %q", got) }
++}
