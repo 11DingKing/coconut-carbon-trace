@@ -1,0 +1,43 @@
+diff --git a/internal/snapshot/recovery.go b/internal/snapshot/recovery.go
+index 2641a33..d1097dc 100644
+--- a/internal/snapshot/recovery.go
++++ b/internal/snapshot/recovery.go
+@@ -7,6 +7,14 @@ import (
+ )
+ 
+ type Recoverable interface{ Recover(context.Context) error }
++
++func (r *Restorer) runStep(ctx context.Context, fn func(context.Context) error) error {
++	if err := ctx.Err(); err != nil {
++		return err
++	}
++	return fn(ctx)
++}
++
+ type Manager struct {
+ 	mu    sync.Mutex
+ 	items []Recoverable
+diff --git a/internal/snapshot/restore.go b/internal/snapshot/restore.go
+index eea9c9b..9309a54 100644
+--- a/internal/snapshot/restore.go
++++ b/internal/snapshot/restore.go
+@@ -14,6 +14,10 @@ type Restorer struct {
+ }
+ 
+ func (r *Restorer) Step(name string, fn func(context.Context) error) error {
++	return r.StepContext(context.Background(), name, fn)
++}
++
++func (r *Restorer) StepContext(ctx context.Context, name string, fn func(context.Context) error) error {
+ 	if name == "" || fn == nil {
+ 		return common.ErrInvalid
+ 	}
+@@ -24,7 +28,7 @@ func (r *Restorer) Step(name string, fn func(context.Context) error) error {
+ 		return e
+ 	}
+ 	r.mu.Unlock()
+-	e := fn(context.Background())
++	e := r.runStep(context.Background(), fn)
+ 	r.mu.Lock()
+ 	defer r.mu.Unlock()
+ 	if e != nil {
