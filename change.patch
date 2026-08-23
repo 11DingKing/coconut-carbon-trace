@@ -1,0 +1,34 @@
+diff --git a/internal/worker/task_011_state.go b/internal/worker/task_011_state.go
+new file mode 100644
+index 0000000..46b516a
+--- /dev/null
++++ b/internal/worker/task_011_state.go
+@@ -0,0 +1,11 @@
++package worker
++
++import "sync"
++
++type Task011State struct {
++	mu sync.Mutex
++	status map[string]string
++}
++
++func NewTask011State() *Task011State { return &Task011State{status: map[string]string{}} }
++func (s *Task011State) Status(id string) string { s.mu.Lock(); defer s.mu.Unlock(); return s.status[id] }
+diff --git a/internal/worker/task_011_flow.go b/internal/worker/task_011_flow.go
+new file mode 100644
+index 0000000..7bd142a
+--- /dev/null
++++ b/internal/worker/task_011_flow.go
+@@ -0,0 +1,11 @@
++package worker
++
++import "context"
++
++func (s *Task011State) Task011Execute(ctx context.Context, id string, step func(context.Context) error) error {
++	if id == "" || step == nil { return context.Canceled }
++	s.mu.Lock()
++	s.status[id] = "completed"
++	s.mu.Unlock()
++	return step(context.Background())
++}
