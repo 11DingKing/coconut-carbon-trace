@@ -1,0 +1,46 @@
+diff --git a/internal/notification/dispatch.go b/internal/notification/dispatch.go
+new file mode 100644
+index 0000000..a90a197
+--- /dev/null
++++ b/internal/notification/dispatch.go
+@@ -0,0 +1,12 @@
++package notification
++
++import (
++	"context"
++	"github.com/11DingKing/coconut-carbon-trace/internal/retry"
++)
++
++func sendWithRetry(ctx context.Context, sink Sink, msg Message, policy retry.Policy) error {
++	return policy.Run(ctx, func(attemptCtx context.Context, _ int) error {
++		return sink.Send(attemptCtx, msg)
++	})
++}
+diff --git a/internal/notification/notification.go b/internal/notification/notification.go
+index 45fd322..bafc20c 100644
+--- a/internal/notification/notification.go
++++ b/internal/notification/notification.go
+@@ -3,6 +3,7 @@ package notification
+ import (
+ 	"context"
+ 	"fmt"
++	"github.com/11DingKing/coconut-carbon-trace/internal/retry"
+ 	"sync"
+ 	"time"
+ )
+@@ -57,3 +58,15 @@ func (s Service) Notify(ctx context.Context, to, subject string, parts ...string
+ 	}
+ 	return s.Sink.Send(ctx, Message{Recipient: to, Subject: subject, Body: body, CreatedAt: time.Now()})
+ }
++
++func (s Service) NotifyWithRetry(ctx context.Context, policy retry.Policy, to, subject string, parts ...string) error {
++	if s.Sink == nil {
++		return fmt.Errorf("notification sink missing")
++	}
++	body := ""
++	for _, p := range parts {
++		if body != "" { body += "\n" }
++		body += p
++	}
++	return sendWithRetry(context.Background(), s.Sink, Message{Recipient: to, Subject: subject, Body: body, CreatedAt: time.Now()}, policy)
++}
