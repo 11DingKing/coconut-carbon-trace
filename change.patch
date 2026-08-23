@@ -1,0 +1,22 @@
+diff --git a/internal/transport/task_019_private_test.go b/internal/transport/task_019_private_test.go
+new file mode 100644
+index 0000000..b44a5ec
+--- /dev/null
++++ b/internal/transport/task_019_private_test.go
+@@ -0,0 +1,16 @@
++package transport
++
++import (
++	"context"
++	"errors"
++	"testing"
++)
++
++func TestTask019CancellationBoundary(t *testing.T) {
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	s := NewTask019State()
++	err := s.Task019Execute(ctx, "batch-019", func(got context.Context) error { return got.Err() })
++	if !errors.Is(err, context.Canceled) { t.Fatalf("expected cancellation, got %v", err) }
++	if got := s.Status("batch-019"); got != "" { t.Fatalf("cancelled operation retained status %q", got) }
++}
