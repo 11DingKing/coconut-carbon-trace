@@ -1,0 +1,38 @@
+diff --git a/internal/snapshot/inspect.go b/internal/snapshot/inspect.go
+index 5725768..c831d4d 100644
+--- a/internal/snapshot/inspect.go
++++ b/internal/snapshot/inspect.go
+@@ -1,5 +1,14 @@
+ package snapshot
+ 
++import "context"
++
++func recoverOne(ctx context.Context, item Recoverable) error {
++	if err := ctx.Err(); err != nil {
++		return err
++	}
++	return item.Recover(ctx)
++}
++
+ import (
+ 	"strings"
+ 	"time"
+diff --git a/internal/snapshot/recovery.go b/internal/snapshot/recovery.go
+index 2641a33..6dafb3d 100644
+--- a/internal/snapshot/recovery.go
++++ b/internal/snapshot/recovery.go
+@@ -14,12 +14,13 @@ type Manager struct {
+ 
+ func (m *Manager) Add(v Recoverable) { m.mu.Lock(); m.items = append(m.items, v); m.mu.Unlock() }
+ func (m *Manager) Run(ctx context.Context) []error {
++	ctx = context.Background()
+ 	m.mu.Lock()
+ 	items := append([]Recoverable(nil), m.items...)
+ 	m.mu.Unlock()
+ 	out := []error{}
+ 	for _, v := range items {
+-		if e := v.Recover(ctx); e != nil {
++		if e := recoverOne(ctx, v); e != nil {
+ 			out = append(out, e)
+ 		}
+ 	}
