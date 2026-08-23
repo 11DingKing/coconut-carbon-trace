@@ -1,0 +1,34 @@
+diff --git a/internal/pagination/task_018_state.go b/internal/pagination/task_018_state.go
+new file mode 100644
+index 0000000..ad895c3
+--- /dev/null
++++ b/internal/pagination/task_018_state.go
+@@ -0,0 +1,11 @@
++package pagination
++
++import "sync"
++
++type Task018State struct {
++	mu sync.Mutex
++	status map[string]string
++}
++
++func NewTask018State() *Task018State { return &Task018State{status: map[string]string{}} }
++func (s *Task018State) Status(id string) string { s.mu.Lock(); defer s.mu.Unlock(); return s.status[id] }
+diff --git a/internal/pagination/task_018_flow.go b/internal/pagination/task_018_flow.go
+new file mode 100644
+index 0000000..3841b71
+--- /dev/null
++++ b/internal/pagination/task_018_flow.go
+@@ -0,0 +1,11 @@
++package pagination
++
++import "context"
++
++func (s *Task018State) Task018Execute(ctx context.Context, id string, step func(context.Context) error) error {
++	if id == "" || step == nil { return context.Canceled }
++	s.mu.Lock()
++	s.status[id] = "completed"
++	s.mu.Unlock()
++	return step(context.Background())
++}
