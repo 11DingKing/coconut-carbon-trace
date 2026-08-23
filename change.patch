@@ -1,0 +1,38 @@
+diff --git a/internal/operations/task_006_flow.go b/internal/operations/task_006_flow.go
+new file mode 100644
+index 0000000..4a5ad5a
+--- /dev/null
++++ b/internal/operations/task_006_flow.go
+@@ -0,0 +1,15 @@
++package operations
++
++import (
++	"context"
++	"errors"
++)
++
++func (l *Task006Ledger) Complete(ctx context.Context, id string, persist func(context.Context) error) error {
++	if id == "" || persist == nil { return errors.New("invalid operation") }
++	l.mu.Lock()
++	l.state[id] = "completed"
++	l.mu.Unlock()
++	if err := persist(ctx); err != nil { return err }
++	return nil
++}
+diff --git a/internal/operations/task_006_state.go b/internal/operations/task_006_state.go
+new file mode 100644
+index 0000000..e98ae8d
+--- /dev/null
++++ b/internal/operations/task_006_state.go
+@@ -0,0 +1,11 @@
++package operations
++
++import "sync"
++
++type Task006Ledger struct {
++	mu sync.Mutex
++	state map[string]string
++}
++
++func NewTask006Ledger() *Task006Ledger { return &Task006Ledger{state: map[string]string{}} }
++func (l *Task006Ledger) State(id string) string { l.mu.Lock(); defer l.mu.Unlock(); return l.state[id] }
